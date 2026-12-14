@@ -2,26 +2,35 @@
 
 Je krijgt geen starterpakket. Je bouwt zelf een site op drie webservers met HAProxy ervoor, en je zorgt dat hij een crash overleeft. Hoe het moet zoek je zelf op. Loop je vast, dan zijn er hints.
 
-**Klaar als:** je zet een server uit en de bewaker blijft `200` geven.
+**Klaar als:** je zet een server uit, refresht de site en krijgt nooit een foutpagina.
 
-Tijd: ongeveer 15 minuten. Werk in tweetallen.
+Tijd: ongeveer 15 minuten. Werk in tweetallen. Alles draait lokaal op je eigen laptop, met Docker Desktop.
+
+**Vast?** Open [HOWTO.md](HOWTO.md). Daar staat hoe alles in elkaar zit, hoe je zelf een fout opspoort en een lijst met bekende foutmeldingen. Je krijgt er geen kant-en-klare oplossing, wel genoeg om het zelf te vinden.
+
+## Wat je gaat bouwen
+
+![De stack van Track A: de browser gaat naar poort 80 en 8404 van je laptop, HAProxy verdeelt over web1, web2 en web3](stack.png)
 
 ## Spelregels
 
-- Bouw alles in deze map (`track-a`). Alleen `bewaker.sh` staat er al, dat is je testtool.
+- Bouw alles in deze map (`track-a`). Hij is nog leeg, op deze opdracht en de how-to na.
 - Gebruik de images `nginx:alpine` en `haproxy:3.2-alpine`.
 - De hints hebben niveaus. Open eerst hint 1 (een zoekterm of link). Pas als dat niet helpt de volgende.
-- Je werkt op dezelfde Killercoda-machine als Track B. Draait die nog niet: <https://killercoda.com/playgrounds/scenario/ubuntu>.
+- Start Docker Desktop en wacht op **Engine running**. Werk in een editor naar keuze (VS Code is het makkelijkst) en een terminal in de map `track-a`.
 
 ```bash
-git clone https://github.com/JOUW-ORG/overleef-de-crash.git
-cd overleef-de-crash/track-a
+docker compose version
+git clone https://github.com/vanrooijenvision/Load-balancer-Workshop.git
+cd Load-balancer-Workshop/Load-Balancing/track-a
 ```
+
+Geen git? Download de repo als ZIP via de groene knop **Code** op GitHub. Geeft `docker compose version` een fout? Kijk in [HOWTO.md](HOWTO.md#docker-werkt-niet).
 
 ## Missie 1: drie webservers
 
 - [ ] Drie containers, `web1`, `web2` en `web3`, die je met een enkele `docker compose up -d` start.
-- [ ] Elke server laat een eigen pagina zien met de tekst `Server 1`, `Server 2` of `Server 3`. De bewaker zoekt op die tekst.
+- [ ] Elke server laat een eigen pagina zien met de tekst `Server 1`, `Server 2` of `Server 3`.
 - [ ] De webservers hoeven niet van buiten bereikbaar te zijn. Dat wordt straks alleen de load balancer.
 
 Check: `docker compose exec web1 wget -qO- localhost` geeft jouw pagina terug.
@@ -36,28 +45,24 @@ Zoek op: `docker compose nginx static html volume`. Op de pagina van het [nginx-
 <details>
 <summary>Hint 2</summary>
 
-nginx serveert alles uit `/usr/share/nginx/html`. Maak per server een map met een `index.html` en koppel die map met `volumes:` aan de container. Pagina's maken gaat in een regel:
+nginx serveert alles uit `/usr/share/nginx/html`. Maak per server een map (`web1`, `web2`, `web3`) met daarin een bestand `index.html`, en koppel die map met `volumes:` aan de container. Een pagina mag heel simpel zijn:
 
-```bash
-for i in 1 2 3; do mkdir -p web$i; echo "<h1>Server $i</h1>" > web$i/index.html; done
+```html
+<h1>Server 1</h1>
 ```
+
+Windows: let op dat het bestand echt `index.html` heet en niet stiekem `index.html.txt`.
 
 </details>
 
 ## Missie 2: HAProxy ervoor
 
 - [ ] Een vierde container, `haproxy`, met jouw eigen `haproxy.cfg`.
-- [ ] De site is bereikbaar op poort 80 van de machine, en de verzoeken gaan om de beurt naar web1, web2 en web3.
+- [ ] De site is bereikbaar op <http://localhost> (poort 80 van je laptop), en de verzoeken gaan om de beurt naar web1, web2 en web3.
 - [ ] Een statspagina op poort 8404 die zichzelf elke paar seconden ververst.
 - [ ] HAProxy vindt de servers op containernaam, niet op IP-adres.
 
-Check:
-
-```bash
-for i in 1 2 3 4 5 6; do curl -s localhost | grep -o 'Server [0-9]' | head -1; done
-```
-
-Dat moet steeds 1, 2, 3 geven (hij hoeft niet bij 1 te beginnen). In Killercoda open je de site en de statspagina via het menu rechtsboven, **Traffic / Ports**.
+Check: open <http://localhost> in je browser en refresh een paar keer. Je ziet Server 1, 2 en 3 om de beurt (hij hoeft niet bij 1 te beginnen). De statspagina staat op <http://localhost:8404>.
 
 <details>
 <summary>Hint 1</summary>
@@ -88,24 +93,17 @@ Een `listen`-blok met `bind *:8404`, `stats enable`, `stats uri /` en `stats ref
 
 ## Missie 3: sloop hem
 
-Open een tweede terminal (het **+** tabje bovenaan) en start de bewaker:
-
-```bash
-cd overleef-de-crash/track-a
-bash bewaker.sh
-```
-
-Stop in de eerste terminal een server:
+Zet de site open in je browser en refresh een paar keer, zodat je de kleuren ziet wisselen. Stop dan een server:
 
 ```bash
 docker stop web2
 ```
 
-Wat ziet de bewaker, en waarom? Zeg het in een zin tegen je teamgenoot voordat je verdergaat. Zet web2 daarna weer aan met `docker start web2`.
+Refresh de site een paar keer achter elkaar. Wat zie je, en waarom? Zeg het in een zin tegen je teamgenoot voordat je verdergaat. Zet web2 daarna weer aan met `docker start web2`.
 
 ## Missie 4: overleef de crash
 
-- [ ] Met web2 uit geeft de bewaker binnen een paar seconden alleen nog `200`.
+- [ ] Met web2 uit krijg je bij refreshen binnen een paar seconden alleen nog rood en groen, en geen foutpagina meer.
 - [ ] Op de statspagina staat web2 rood (DOWN).
 - [ ] Komt web2 terug, dan doet hij vanzelf weer mee, zonder dat jij HAProxy herstart.
 
@@ -125,9 +123,9 @@ Je hebt drie dingen nodig: `option httpchk` in de backend, `http-check expect st
 
 ## Klaar? Kies een extra
 
-- **Vierde server zonder downtime.** Laat de bewaker draaien en voeg web4 toe. De bewaker mag geen enkele keer iets anders dan `200` geven. Zoek op: `haproxy docker reload config`.
-- **Sticky sessions.** Zorg dat jouw browser steeds dezelfde kleur houdt, terwijl de curl-regel nog steeds 1, 2, 3 geeft. Zoek op: `haproxy cookie insert`. Waarom blijft curl wisselen?
-- **Ander algoritme.** Probeer `balance leastconn` en `balance source`. Wat zie je met curl, en wanneer kies je welke?
+- **Vierde server zonder downtime.** Houd de site open, blijf refreshen en voeg web4 toe. Je mag geen enkele keer een foutpagina zien. Zoek op: `haproxy docker reload config`.
+- **Sticky sessions.** Zorg dat jouw browser bij refreshen steeds dezelfde server houdt. Open daarna een privévenster: krijg je daar een andere? Zoek op: `haproxy cookie insert`. Waarom werkt dit per browser?
+- **Ander algoritme.** Probeer `balance leastconn` en `balance source`. Wat zie je als je refresht, en wanneer kies je welke?
 - **Sabotagekaartjes.** Vraag een kaartje aan de begeleider en laat een ander tweetal jouw setup slopen.
 - **De grote vraag.** Wat gebeurt er bij `docker stop haproxy`, en hoe los je dat op? Zoek op: `keepalived vrrp haproxy`.
 

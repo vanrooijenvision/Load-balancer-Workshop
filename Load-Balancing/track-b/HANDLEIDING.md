@@ -2,48 +2,62 @@
 
 Je bouwt een website die op drie servers draait, met een load balancer ervoor. Daarna sloop je een server, en de site moet gewoon blijven werken. Het meeste staat al klaar: jij vult de gaten in (de TODO's).
 
-**Klaar als:** je zet een server uit en de bezoeker merkt er niks van.
+Alles draait op je eigen laptop, in Docker.
+
+**Klaar als:** je zet een server uit, refresht de site en krijgt nooit een foutpagina.
 
 Tijd: ongeveer 15 minuten. Werk in tweetallen: een typt, de ander leest mee en denkt na.
 
 ## Wat je bouwt
 
 ```
-              jij (poort 80)
+         jouw browser: http://localhost
                     |
-               [ HAProxy ]        statspagina op poort 8404
+               [ HAProxy ]        statspagina: http://localhost:8404
               /     |     \
          [web1]  [web2]  [web3]
           rood    blauw   groen
 ```
 
+Alle vier zijn het Docker-containers. `docker-compose.yml` zegt welke containers er zijn, `haproxy/haproxy.cfg` zegt hoe HAProxy het verkeer verdeelt.
+
 ## Handig om te weten
 
-- Bestanden bewerken: `nano bestandsnaam`. Opslaan met **Ctrl+O** en Enter, afsluiten met **Ctrl+X**.
-- Plakken in de Killercoda-terminal: **Ctrl+Shift+V** of rechtermuisknop.
-- Vast? Klap eerst "Lukt het niet?" onder de stap open, kijk dan in het [spiekbriefje](#spiekbriefje), en steek anders je hand op.
+- **Bestanden bewerken** doe je in een editor. Het makkelijkst is VS Code: **File, Open Folder** en kies de map `track-b`. Kladblok of TextEdit kan ook, maar let op dat je als platte tekst opslaat.
+- **Terminal:** in VS Code via **Terminal, New Terminal**. Die opent meteen in de goede map. Op Windows werkt PowerShell, op Mac de app Terminal.
+- **Docker Desktop** laat ook alles zien: tab **Containers** voor wat er draait, met per container de logs en een stop- en startknop.
+- Vast? Kijk eerst bij "Lukt het niet?" onder de stap, dan in het [spiekbriefje](#spiekbriefje), en steek anders je hand op.
 
-## Stap 0: Opstarten (2 min)
+## Stap 0: Klaarzetten (3 min)
 
-Als het goed is draait je Killercoda-machine al. Zo niet: ga naar <https://killercoda.com/playgrounds/scenario/ubuntu>, log in en wacht tot je rechts een zwarte terminal ziet.
+Start **Docker Desktop** en wacht tot hij linksonder **Engine running** laat zien. Nog niet geïnstalleerd? Zie [Docker Desktop installeren](#docker-desktop-installeren) onderaan.
 
-Check of Docker werkt en haal de bestanden op:
+Open een terminal en check of Docker werkt:
 
 ```bash
 docker compose version
-git clone https://github.com/JOUW-ORG/overleef-de-crash.git
-cd overleef-de-crash/track-b
-ls
 ```
 
-> **Dit moet je zien:** `Docker Compose version v2...` en daarna de bestanden `bewaker.sh`, `docker-compose.yml`, `HANDLEIDING.md` en de mappen `extra`, `haproxy`, `web1`, `web2` en `web3`.
+> **Dit moet je zien:** `Docker Compose version v2...` (of hoger).
+
+Haal de bestanden op. Met git:
+
+```bash
+git clone https://github.com/vanrooijenvision/Load-balancer-Workshop.git
+cd Load-balancer-Workshop/Load-Balancing/track-b
+```
+
+Geen git? Ga naar <https://github.com/vanrooijenvision/Load-balancer-Workshop>, klik op de groene knop **Code** en dan **Download ZIP**. Pak hem uit en open de map `Load-balancer-Workshop-main/Load-Balancing/track-b` in VS Code.
+
+> **Dit moet je zien:** in de map `track-b` staan `HANDLEIDING.md`, `docker-compose.yml` en de mappen `extra`, `haproxy`, `web1`, `web2` en `web3`.
 
 <details>
 <summary>Lukt het niet?</summary>
 
-- `docker: command not found`? Installeer Docker even, dat duurt ongeveer een minuut: `curl -fsSL https://get.docker.com | sh`
-- Killercoda blijft hangen op een captcha of wachtrij? Even wachten. Na 3 minuten nog niks: gebruik [plan B](#plan-b-github-codespaces).
-- Sessie verlopen? Start een nieuwe en doe stap 0 opnieuw.
+- `docker` wordt niet herkend (`command not found` of `is not recognized`)? Docker Desktop is niet geïnstalleerd, of je terminal was al open voordat je hem installeerde. Sluit de terminal en open een nieuwe.
+- `Cannot connect to the Docker daemon` of iets met `pipe/docker_engine`? Docker Desktop draait niet. Start hem en wacht op **Engine running**.
+- Windows meldt iets over WSL? Typ in PowerShell `wsl --update`, herstart Docker Desktop en probeer opnieuw.
+- Linux met losse Docker Engine en `unknown shorthand flag: 'd'`? Dan mist de Compose-plugin: `sudo apt install docker-compose-plugin`.
 
 </details>
 
@@ -51,14 +65,12 @@ ls
 
 In `docker-compose.yml` staan de containers (services). Elke webserver is een nginx-container die de pagina uit zijn eigen map laat zien. web1 en web2 staan er al, web3 nog niet.
 
-```bash
-nano docker-compose.yml
-```
+Open `docker-compose.yml` in je editor.
 
 - **TODO A:** kopieer het blok van `web2` en verander overal `2` in `3`.
 - **TODO B:** zet `- web3` onder `depends_on`, net als web1 en web2.
 
-Check je werk:
+Sla op en check je werk:
 
 ```bash
 docker compose config --services
@@ -71,14 +83,13 @@ docker compose config --services
 
 - In YAML telt het inspringen. Gebruik spaties, geen tabs. `web3:` moet precies even ver inspringen als `web2:`.
 - `docker compose config` vertelt op welke regel het misgaat.
+- `no configuration file provided`? Je terminal staat niet in de map `track-b`. Ga er met `cd` naartoe.
 
 </details>
 
 ## Stap 2: De load balancer (3 min)
 
-```bash
-nano haproxy/haproxy.cfg
-```
+Open `haproxy/haproxy.cfg` in je editor.
 
 Je ziet drie blokken: **frontend** (waar het verkeer binnenkomt), **backend** (naar welke servers het gaat, nog leeg) en **listen stats** (de statspagina).
 
@@ -92,51 +103,48 @@ Een server-regel ziet er zo uit: `server <naam> <adres>:<poort>`. Containers vin
 
 ```bash
 docker compose up -d
-docker ps
+docker compose ps
 ```
 
-> **Dit moet je zien:** vier containers met status `Up`: web1, web2, web3 en haproxy. De eerste keer duurt het even, omdat de images gedownload worden.
+> **Dit moet je zien:** vier containers met status `Up`: web1, web2, web3 en haproxy. De eerste keer duurt het even, omdat de images gedownload worden. In Docker Desktop staan ze ook, onder **Containers**.
 
-Test of het verkeer verdeeld wordt:
+Open in je browser:
 
-```bash
-for i in 1 2 3 4 5 6; do curl -s localhost | grep -o 'Server [0-9]' | head -1; done
-```
+- de site: <http://localhost>
+- de statspagina: <http://localhost:8404>
 
-> **Dit moet je zien:** Server 1, Server 2, Server 3, Server 1, Server 2, Server 3. Hij hoeft niet bij 1 te beginnen.
+Refresh de site een paar keer.
 
-Open nu ook de site en de statspagina in je browser. In Killercoda zit dat in het menu rechtsboven onder **Traffic / Ports**: vul poort **80** in voor de site en **8404** voor de statspagina.
+> **Dit moet je zien:** de kleur wisselt: rood, blauw, groen. Op de statspagina staan web1, web2 en web3 in het blok `webservers`.
 
 <details>
 <summary>Lukt het niet?</summary>
 
-- haproxy staat niet in `docker ps`? Typ `docker logs haproxy`. Daar staat op welke regel de fout zit. Fix hem en doe `docker compose up -d` opnieuw.
+- haproxy staat niet in `docker compose ps`, of de browser zegt dat de site niet bereikbaar is? Dan is HAProxy gecrasht. Typ `docker compose logs haproxy` (of kijk in Docker Desktop bij haproxy, tab **Logs**). Bij `parsing [...haproxy.cfg:NN]` staat de typfout op regel NN. Fix hem en doe `docker compose up -d`.
+- `port is already allocated` bij poort 80? Er draait al iets anders op poort 80. Verander in `docker-compose.yml` de regel `"80:8080"` in `"8080:8080"`, doe `docker compose up -d` en gebruik voortaan <http://localhost:8080>.
+- `The container name "/web1" is already in use`? Er draaien nog containers van een eerdere poging of van Track A. Ruim ze op met `docker rm -f web1 web2 web3 haproxy` en doe `docker compose up -d`.
 - Config aangepast terwijl alles al draaide? HAProxy leest zijn config alleen bij het starten: `docker compose restart haproxy`.
-- Steeds dezelfde kleur in de browser? De browser hergebruikt zijn verbinding en vraagt ook nog een icoontje op, dat telt ook als verzoek. De curl-regel hierboven laat de echte verdeling zien.
-- `docker compose` bestaat niet? Probeer `docker-compose` (met streepje).
+- Steeds dezelfde kleur? Kijk op de statspagina of alle drie de servers erin staan. Doe anders een harde refresh: **Ctrl+F5** (Windows) of **Cmd+Shift+R** (Mac).
 
 </details>
 
 ## Stap 4: Sloop een server (2 min)
 
-Open een tweede terminal (het **+** tabje bovenaan) en start daar de bewaker. Die vraagt elke halve seconde de site op en laat zien wat er terugkomt:
-
-```bash
-cd overleef-de-crash/track-b
-bash bewaker.sh
-```
-
-Typ in de **eerste** terminal:
+Houd de site open in je browser. Sloop een server, in de terminal:
 
 ```bash
 docker stop web2
 ```
 
-> **Dit moet je zien:** de bewaker blijft af en toe een paar seconden hangen en geeft dan `503` in plaats van `200`. Elke bezoeker die bij web2 uitkomt, krijgt een foutmelding.
+(Of in Docker Desktop: de stopknop bij web2.)
 
-**Bespreek samen:** waarom stuurt HAProxy nog steeds verkeer naar web2, terwijl die dood is? Wat zou dit betekenen voor een echte webshop?
+Refresh de site nu een paar keer achter elkaar.
 
-Zet web2 weer aan met `docker start web2`. Laat de bewaker gewoon doorlopen.
+> **Dit moet je zien:** af en toe blijft de pagina een paar seconden laden en krijg je daarna een foutpagina (`503 Service Unavailable`) in plaats van blauw. Elke bezoeker die bij web2 uitkomt, krijgt een foutmelding.
+
+> **Bespreek samen:** waarom stuurt HAProxy nog steeds verkeer naar web2, terwijl die dood is? Wat zou dit betekenen voor een echte webshop?
+
+Zet web2 weer aan met `docker start web2`.
 
 <details>
 <summary>Opvallend: de errors houden na een halve minuut vanzelf op?</summary>
@@ -149,9 +157,7 @@ Klopt. HAProxy merkt via de DNS van Docker dat de naam web2 niet meer bestaat en
 
 HAProxy weet niet dat web2 dood is, want hij kijkt nooit even of een server nog leeft. Dat fix je met een **health check**.
 
-```bash
-nano haproxy/haproxy.cfg
-```
+Open `haproxy/haproxy.cfg` weer.
 
 **TODO 3:** zet deze drie regels onder `backend webservers`:
 
@@ -177,35 +183,46 @@ docker stop web2
 ```
 
 > **Dit moet je zien:**
-> - Hooguit een enkel hikje in de bewaker, daarna alleen nog `200` met Server 1 en Server 3.
+> - Blijf refreshen: hooguit een enkele keer even laden, daarna alleen nog rood en groen. Geen foutpagina meer.
 > - Op de statspagina wordt web2 rood (DOWN).
-> - In `docker logs haproxy` staat een regel dat web2 DOWN is, met de reden erbij.
+> - In `docker compose logs haproxy` staat een regel dat web2 DOWN is, met de reden erbij.
 
-Zet web2 weer aan met `docker start web2` en kijk naar de statspagina en de bewaker. Hoe lang duurt het voordat hij weer meedoet?
+Zet web2 weer aan met `docker start web2` en kijk naar de statspagina en refresh de site. Hoe lang duurt het voordat hij weer meedoet?
 
-**Gelukt? Dan heb je een site die een crash overleeft.** Stop de bewaker met **Ctrl+C**.
+**Gelukt? Dan heb je een site die een crash overleeft.**
 
 ## Klaar? Extra
 
-**Sabotagekaartjes.** Vraag een kaartje aan de begeleider. Het andere tweetal voert het uit op jullie machine terwijl jullie wegkijken. Daarna zoeken jullie uit wat er stuk is en fixen het. Waar kun je kijken?
+**Sabotagekaartjes.** Vraag een kaartje aan de begeleider. Het andere tweetal voert het uit op jullie laptop terwijl jullie wegkijken. Daarna zoeken jullie uit wat er stuk is en fixen het. Waar kun je kijken?
 
 - De statspagina: welke server is rood, en wat staat er in de kolom LastChk?
-- `docker ps -a`: draait alles echt? Staat er iets raars achter de status?
-- `docker logs haproxy`: waarom vindt HAProxy een server DOWN?
-- `cat haproxy/haproxy.cfg` en `ls web1 web2 web3`: klopt alles nog?
-- Tip: een container die draait is nog niet per se bereikbaar of gezond.
+- `docker ps -a` of Docker Desktop: draait alles echt? Staat er iets raars achter de status?
+- `docker compose logs haproxy`: waarom vindt HAProxy een server DOWN?
+- `haproxy/haproxy.cfg` en de mappen `web1`, `web2` en `web3`: klopt alles nog?
 
-**Vierde server zonder downtime.** Laat de bewaker draaien. Voeg `web4` toe aan `docker-compose.yml` (de pagina staat al klaar in `extra/web4`, gebruik dus `./extra/web4` als map). Start alleen die container met `docker compose up -d web4`. Voeg een server-regel voor web4 toe aan `haproxy.cfg` en herlaad HAProxy zonder herstart:
+> **Tip:** een container die draait is nog niet per se bereikbaar of gezond.
+
+**Vierde server zonder downtime.** Houd de site open in je browser en blijf af en toe refreshen. Voeg `web4` toe aan `docker-compose.yml` (de pagina staat al klaar in `extra/web4`, gebruik dus `./extra/web4` als map). Start alleen die container met `docker compose up -d web4`. Voeg een server-regel voor web4 toe aan `haproxy.cfg` en herlaad HAProxy zonder herstart:
 
 ```bash
 docker kill -s HUP haproxy
 ```
 
-Blijft de bewaker de hele tijd op 200? En zie je paars voorbijkomen?
+Krijg je tussendoor nooit een foutpagina? En zie je paars voorbijkomen?
 
-**Ander algoritme.** Verander `balance roundrobin` in `balance leastconn` en herstart HAProxy. Wat zie je met de curl-regel? Wanneer is leastconn beter dan roundrobin?
+**Ander algoritme.** Verander `balance roundrobin` in `balance leastconn` en herstart HAProxy. Wat zie je als je refresht? Wanneer is leastconn beter dan roundrobin?
 
 **De grote vraag.** Wat gebeurt er als je `docker stop haproxy` doet? Hoe zou je dat oplossen?
+
+## Opruimen
+
+Klaar met de workshop? In de map `track-b`:
+
+```bash
+docker compose down
+```
+
+Dat stopt en verwijdert de vier containers. Je bestanden blijven gewoon staan.
 
 ## Spiekbriefje
 
@@ -257,13 +274,18 @@ docker compose up -d
 
 </details>
 
-## Plan B: GitHub Codespaces
+## Docker Desktop installeren
 
-Werkt Killercoda niet, dan kun je dezelfde opdracht doen in GitHub Codespaces. Je hebt een GitHub-account nodig, en het gaat van je gratis maandtegoed af (een workshop kost daar maar een klein stukje van).
+Doe dit het liefst thuis, voor de workshop. Het downloaden en installeren duurt even, en op Windows moet je misschien herstarten.
 
-1. Open de repo op GitHub, klik op de groene knop **Code**, tab **Codespaces**, en kies **Create codespace on main**.
-2. Wacht tot VS Code in je browser opent. De eerste keer duurt dat een paar minuten. De terminal zit onderin.
-3. Typ `cd track-b` en ga verder bij stap 1. Clonen hoeft niet, de bestanden staan er al.
-4. Bestanden kun je ook links in de verkenner openen in plaats van met nano.
-5. Site en statspagina: tab **Ports** (of **Poorten**) onderin, klik op het wereldbolletje bij poort 80 of 8404.
-6. Klaar? Zet je codespace uit via de repo, knop **Code**, tab **Codespaces**. Hij stopt ook vanzelf als je een tijdje niks doet.
+1. Download Docker Desktop via <https://www.docker.com/products/docker-desktop/>. Op een Mac kies je de versie voor jouw chip (Apple of Intel).
+2. Installeer hem en start hem. Een account aanmaken hoeft niet, dat kun je overslaan.
+3. Windows: laat hem WSL 2 gebruiken als hij erom vraagt, en herstart als dat nodig is.
+4. Linux: Docker Desktop kan, maar Docker Engine met de Compose-plugin werkt ook.
+5. Check in een nieuwe terminal: `docker compose version`.
+6. Haal de images alvast op, dan hoeft dat niet op de wifi van de workshop:
+
+```bash
+docker pull nginx:alpine
+docker pull haproxy:3.2-alpine
+```

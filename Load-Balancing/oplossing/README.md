@@ -5,8 +5,7 @@ Werkende versie van de workshop: drie nginx-webservers met HAProxy ervoor, round
 ```bash
 cd oplossing
 docker compose up -d
-bash bewaker.sh          # in een tweede terminal
-docker stop web2         # bewaker blijft 200 geven
+docker stop web2         # blijf refreshen: de site blijft werken, alleen rood en groen
 docker start web2        # na twee goede checks doet web2 weer mee
 ```
 
