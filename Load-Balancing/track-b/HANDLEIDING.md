@@ -8,6 +8,8 @@ Alles draait op je eigen laptop, in Docker.
 
 Tijd: ongeveer 15 minuten. Werk in tweetallen: een typt, de ander leest mee en denkt na.
 
+Onderaan staat een [spiekbriefje](#spiekbriefje) met per TODO wat er moet staan, en hoe je bestanden er aan het eind precies uit moeten zien.
+
 ## Wat je bouwt
 
 ```
@@ -260,6 +262,107 @@ backend webservers
     server web1 web1:80 resolvers docker init-addr libc,none
     server web2 web2:80 resolvers docker init-addr libc,none
     server web3 web3:80 resolvers docker init-addr libc,none
+```
+
+</details>
+
+<details>
+<summary>TODO 3 (haproxy.cfg, stap 5)</summary>
+
+```
+backend webservers
+    balance roundrobin
+
+    option httpchk GET /
+    http-check expect status 200
+    default-server inter 2s fall 2 rise 2
+
+    server web1 web1:80 check resolvers docker init-addr libc,none
+    server web2 web2:80 check resolvers docker init-addr libc,none
+    server web3 web3:80 check resolvers docker init-addr libc,none
+```
+
+</details>
+
+<details>
+<summary>Complete docker-compose.yml (na stap 1)</summary>
+
+```yaml
+services:
+  web1:
+    image: nginx:alpine
+    container_name: web1
+    volumes:
+      - ./web1:/usr/share/nginx/html:ro
+
+  web2:
+    image: nginx:alpine
+    container_name: web2
+    volumes:
+      - ./web2:/usr/share/nginx/html:ro
+
+  web3:
+    image: nginx:alpine
+    container_name: web3
+    volumes:
+      - ./web3:/usr/share/nginx/html:ro
+
+  haproxy:
+    image: haproxy:3.2-alpine
+    container_name: haproxy
+    ports:
+      - "80:8080"     # de website
+      - "8404:8404"   # statspagina
+    volumes:
+      - ./haproxy:/usr/local/etc/haproxy:ro
+    depends_on:
+      - web1
+      - web2
+      - web3
+```
+
+</details>
+
+<details>
+<summary>Complete haproxy/haproxy.cfg (na stap 5)</summary>
+
+```
+global
+    log stdout format raw local0
+
+defaults
+    mode http
+    log global
+    option httplog
+    timeout connect 2s
+    timeout client  30s
+    timeout server  30s
+
+resolvers docker
+    nameserver dns1 127.0.0.11:53
+    hold valid 5s
+
+frontend website
+    bind *:8080
+    http-response set-header Cache-Control no-store
+    default_backend webservers
+
+backend webservers
+    balance roundrobin
+
+    option httpchk GET /
+    http-check expect status 200
+    default-server inter 2s fall 2 rise 2
+
+    server web1 web1:80 check resolvers docker init-addr libc,none
+    server web2 web2:80 check resolvers docker init-addr libc,none
+    server web3 web3:80 check resolvers docker init-addr libc,none
+
+listen stats
+    bind *:8404
+    stats enable
+    stats uri /
+    stats refresh 2s
 ```
 
 </details>

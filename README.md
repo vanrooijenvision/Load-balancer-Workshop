@@ -9,5 +9,5 @@ git clone https://github.com/vanrooijenvision/Load-balancer-Workshop.git
 cd Load-balancer-Workshop/Load-Balancing
 ```
 
-- Track A, zelf uitzoeken: [OPDRACHT.md](Load-Balancing/track-a/OPDRACHT.md) en [HOWTO.md](Load-Balancing/track-a/HOWTO.md)
+- Track A, zelf uitzoeken: [OPDRACHT.md](Load-Balancing/track-a/OPDRACHT.md), en [UITKOMST.md](Load-Balancing/track-a/UITKOMST.md) als je vastloopt
 - Track B, stap voor stap: [HANDLEIDING.md](Load-Balancing/track-b/HANDLEIDING.md)

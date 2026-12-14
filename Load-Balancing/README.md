@@ -6,8 +6,8 @@ Workshop load balancing: een website op drie webservers met HAProxy ervoor, in D
 
 | Track | Voor wie | Start hier |
 | --- | --- | --- |
-| **A: zelf uitzoeken** | Je hebt Docker al eens gebruikt en zoekt dingen graag zelf op. Je krijgt eisen en hints. | [track-a/OPDRACHT.md](track-a/OPDRACHT.md), vast? [track-a/HOWTO.md](track-a/HOWTO.md) |
-| **B: stap voor stap** | Je wilt een duidelijke handleiding. Het meeste staat klaar, jij vult de gaten in. | [track-b/HANDLEIDING.md](track-b/HANDLEIDING.md) |
+| **A: zelf uitzoeken** | Je hebt Docker al eens gebruikt en zoekt dingen graag zelf op. Je krijgt eisen en hints. | [track-a/OPDRACHT.md](track-a/OPDRACHT.md), kwijt? [track-a/UITKOMST.md](track-a/UITKOMST.md) |
+| **B: stap voor stap** | Je wilt een duidelijk stappenplan. Het meeste staat klaar, jij vult de gaten in. Met spiekbriefje. | [track-b/HANDLEIDING.md](track-b/HANDLEIDING.md) |
 
 Twijfel je? Kies B. Werk in tweetallen.
 
@@ -46,7 +46,7 @@ Ga daarna naar de map van je track (`cd track-a` of `cd track-b`) en volg de han
 ## Wat zit er in de repo
 
 ```
-track-a/      de opdracht en een how-to voor als je vastloopt
+track-a/      de opdracht, en de uitkomst voor als je vastloopt
 track-b/      starterpakket met TODO's en de stap-voor-stap handleiding
 oplossing/    werkende versie (komt aan het eind van de workshop online)
 ```
